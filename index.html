@@ -250,7 +250,7 @@ $("chpin").onclick = () => pinOpen(true);
 $("toGuest").onclick = () => { resetForm(); show("vForm"); };
 
 /* ---------- staff list ---------- */
-function openStaff(){ if(!$("day").value) $("day").value=today(); listen(); show("vStaff"); }
+function openStaff(){ $("day").value=today(); listen(); show("vStaff"); }
 $("day").addEventListener("change", listen);
 function listen(){
   const day=$("day").value;
