@@ -100,6 +100,7 @@ td.nw{white-space:nowrap}
     <div class="f"><span class="lbl">Gender</span><div class="seg" id="gender"><button type="button" data-v="M" aria-pressed="false">Male</button><button type="button" data-v="F" aria-pressed="false">Female</button></div></div>
     <div class="f"><label for="passport">Passport number</label><input id="passport" autocapitalize="characters" spellcheck="false"></div>
     <div class="f nat"><label for="natq">Nationality</label><input id="natq" placeholder="Start typing your country" role="combobox" aria-expanded="false" aria-controls="natlist"><div id="natlist" class="list hide" role="listbox"></div></div>
+    <div class="f"><label for="wa">WhatsApp number <span style="font-weight:600;color:var(--mut)">(optional)</span></label><input id="wa" type="tel" inputmode="tel" placeholder="+49 151 2345678"><div class="hint">So we can reach you during your stay. Not shared with Immigration.</div></div>
     <p class="msg" id="err" role="alert"></p>
     <button class="btn full" id="save" type="submit">Check in</button>
     <button class="btn ghost full hide" id="cancelEdit" type="button">Cancel</button>
@@ -131,7 +132,7 @@ td.nw{white-space:nowrap}
     <button class="btn ghost small" id="dlAll">Re-download all</button>
   </div>
   <p class="msg" id="serr"></p>
-  <table class="stack"><thead><tr><th>First name</th><th>Passport</th><th>Nationality</th><th>Gender</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+  <table class="stack"><thead><tr><th>First name</th><th>Passport</th><th>Nationality</th><th>Gender</th><th>WhatsApp</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table>
   <div class="foot">
     <button class="btn ghost small" id="toGuest">Back to guest mode</button>
     <button class="btn ghost small" id="purge">Delete entries older than 30 days</button>
@@ -189,13 +190,14 @@ function resetForm(){
 }
 
 function readForm(){
-  const v = { first:clean($("first").value), gender, passport:clean($("passport").value).replace(/\s/g,""), nat };
+  const v = { first:clean($("first").value), gender, passport:clean($("passport").value).replace(/\s/g,""), nat, whatsapp:$("wa").value.trim() };
   const errs=[]; const bad = id => $(id).classList.add("bad");
   document.querySelectorAll(".bad").forEach(x=>x.classList.remove("bad"));
   if (!v.first){ bad("first"); errs.push("first name"); }
   if (!v.gender){ bad("gender"); errs.push("gender"); }
   if (!/^[A-Z0-9]{5,15}$/.test(v.passport)){ bad("passport"); errs.push("passport number"); }
   if (!v.nat){ bad("natq"); errs.push("nationality (pick it from the list)"); }
+  if (v.whatsapp && !/^\+?[\d\s()-]{6,20}$/.test(v.whatsapp)){ bad("wa"); errs.push("WhatsApp number"); }
   return {v, errs};
 }
 
@@ -265,6 +267,7 @@ function renderStaff(){
     const tr=document.createElement("tr");
     const cell=(t,cls)=>{ const td=document.createElement("td"); td.textContent=t; if(cls) td.className=cls; tr.append(td); return td; };
     cell(r.first); cell(r.passport||"—","nw"); cell(r.nat?r.nat+" · "+pretty(natName(r.nat)):"—"); cell(r.gender==="M"?"Male":r.gender==="F"?"Female":"—");
+    const w=cell("","nw"); if (r.whatsapp){ const d=r.whatsapp.replace(/\D/g,""); const a=document.createElement("a"); a.href="https://wa.me/"+d; a.target="_blank"; a.rel="noopener"; a.textContent=r.whatsapp; a.style.color="var(--act)"; a.style.fontWeight="800"; w.append(a); } else w.textContent="—";
     const st=cell(""); const tg=document.createElement("span"); tg.className="tag"+(r.exported?" ok":""); tg.textContent=r.exported?"Exported":"New"; st.append(tg);
     const add=(t,c)=>{ const d=document.createElement("span"); d.className="tag "+c; d.textContent=t; st.append(d); };
     if (!r.gender || !r.passport || !r.nat) add("Missing info","dup");
@@ -281,7 +284,7 @@ function renderStaff(){
 }
 function editRow(r){
   resetForm(); editId=r.id;
-  for (const k of ["first","passport"]) $(k).value=r[k]||"";
+  for (const k of ["first","passport"]) $(k).value=r[k]||""; $("wa").value=r.whatsapp||"";
   gender=r.gender; for (const x of $("gender").children) x.setAttribute("aria-pressed", x.dataset.v===gender);
   if (r.nat) pickNat(r.nat);
   $("save").textContent="Save changes"; $("cancelEdit").classList.remove("hide"); $("ttl").textContent="Edit guest"; $("lead").classList.add("hide");
